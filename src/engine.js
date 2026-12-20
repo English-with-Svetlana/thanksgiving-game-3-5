@@ -12,7 +12,7 @@ export class Game {
   if(this.phase!=='playing'||typeof letter!=='string'||! /^[A-Z]$/i.test(letter))return null;
   letter=letter.toUpperCase();
   if(this.revealed.has(letter))return null;
-  const target=this.current.answer.toUpperCase().replaceAll(' ','');
+  const target=this.current.answer.toUpperCase().split(' ').join('');
   const correct=target.includes(letter);
   if(correct){this.revealed.add(letter);if([...target].every(c=>this.revealed.has(c))){this.correct++;this.phase='completed';}}
   else {this.lives--;if(this.lives===0){this.incorrect++;this.phase='revealing';}}

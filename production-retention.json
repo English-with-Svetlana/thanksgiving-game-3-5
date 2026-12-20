@@ -1,0 +1,160 @@
+{
+  "retention_days": 30,
+  "obsolete_cap_bytes": 209715200,
+  "releases": [
+    {
+      "id": "bf61f24910175d5e1f524b41dc852776d3244dd3",
+      "retired_at": "2026-12-20T17:10:10.768518+00:00",
+      "files": {
+        "assets/background.0223f3566e07.webp": {
+          "bytes": 353696,
+          "sha256": "0223f3566e0776ad7c9ed4975fece4dd941c7ba8a1780206d26fca07fe91ca5f"
+        },
+        "assets/celebrate.904574d1f11b.webp": {
+          "bytes": 166426,
+          "sha256": "904574d1f11bd9a9ead3fda438f710356cea7ecf3f0579c89048d355a1b8ad05"
+        },
+        "assets/corn.ba45e3023202.webp": {
+          "bytes": 114212,
+          "sha256": "ba45e3023202f19e921034f083b69228a1e65b731f55c140de33e230be349109"
+        },
+        "assets/game.db125e81d823.js": {
+          "bytes": 5718,
+          "sha256": "db125e81d823d87b2d4e0e2ef8a501073a28200a9b2c6985e95a245af600757f"
+        },
+        "assets/life.569c90635307.webp": {
+          "bytes": 42644,
+          "sha256": "569c90635307a9c2c4a582b5be50f30c39999fd88a768b5695f760db3dc06f7f"
+        },
+        "assets/parade.2d469cedad16.webp": {
+          "bytes": 309104,
+          "sha256": "2d469cedad1625f36c802995271134225a1e5b711ca7e06fa9f93c13a36b8b5c"
+        },
+        "assets/potatoes.8524ae163c85.webp": {
+          "bytes": 135336,
+          "sha256": "8524ae163c85ab5c50fd13cd8ae0fb07a605297ee2e1dcc04d9f81914704dba5"
+        },
+        "assets/pumpkin.116298e34397.webp": {
+          "bytes": 101236,
+          "sha256": "116298e343972184cd47d6c6189db5f457a60395d6ed82660d7bbd4713c0b548"
+        },
+        "assets/pumpkin_pie.08ba71985260.webp": {
+          "bytes": 85002,
+          "sha256": "08ba7198526079750401492daa8ec9644773135126c4d75e6b5c1a49a006c217"
+        },
+        "assets/style.1ba634d76258.css": {
+          "bytes": 2976,
+          "sha256": "1ba634d762581da49a7c9a34b9410f3c4b4a817eafffbc107e6891330a792053"
+        },
+        "assets/thankful.5bc5a554e5ed.webp": {
+          "bytes": 96788,
+          "sha256": "5bc5a554e5edd4f1da4790798c34402502a6e319fa9a7ba8a382738756dc1cae"
+        },
+        "assets/turkey.8aedf025e9f2.webp": {
+          "bytes": 160990,
+          "sha256": "8aedf025e9f2cf8d57f702840d301bc201982a2265261752b62da3dea981d441"
+        }
+      }
+    },
+    {
+      "id": "8a3ef9eddd9e4184affde57f4741c9f2d58270b5",
+      "retired_at": "2026-12-20T17:10:10.768518+00:00",
+      "files": {
+        "assets/background.0223f3566e07.webp": {
+          "bytes": 353696,
+          "sha256": "0223f3566e0776ad7c9ed4975fece4dd941c7ba8a1780206d26fca07fe91ca5f"
+        },
+        "assets/celebrate.904574d1f11b.webp": {
+          "bytes": 166426,
+          "sha256": "904574d1f11bd9a9ead3fda438f710356cea7ecf3f0579c89048d355a1b8ad05"
+        },
+        "assets/corn.ba45e3023202.webp": {
+          "bytes": 114212,
+          "sha256": "ba45e3023202f19e921034f083b69228a1e65b731f55c140de33e230be349109"
+        },
+        "assets/game.1efdd3ae55d3.js": {
+          "bytes": 6621,
+          "sha256": "1efdd3ae55d32eb8c550f064f691494791e3692d04b547d9dc1c3a6f70da8b68"
+        },
+        "assets/life.569c90635307.webp": {
+          "bytes": 42644,
+          "sha256": "569c90635307a9c2c4a582b5be50f30c39999fd88a768b5695f760db3dc06f7f"
+        },
+        "assets/parade.2d469cedad16.webp": {
+          "bytes": 309104,
+          "sha256": "2d469cedad1625f36c802995271134225a1e5b711ca7e06fa9f93c13a36b8b5c"
+        },
+        "assets/potatoes.8524ae163c85.webp": {
+          "bytes": 135336,
+          "sha256": "8524ae163c85ab5c50fd13cd8ae0fb07a605297ee2e1dcc04d9f81914704dba5"
+        },
+        "assets/pumpkin.116298e34397.webp": {
+          "bytes": 101236,
+          "sha256": "116298e343972184cd47d6c6189db5f457a60395d6ed82660d7bbd4713c0b548"
+        },
+        "assets/pumpkin_pie.08ba71985260.webp": {
+          "bytes": 85002,
+          "sha256": "08ba7198526079750401492daa8ec9644773135126c4d75e6b5c1a49a006c217"
+        },
+        "assets/thankful.5bc5a554e5ed.webp": {
+          "bytes": 96788,
+          "sha256": "5bc5a554e5edd4f1da4790798c34402502a6e319fa9a7ba8a382738756dc1cae"
+        },
+        "assets/turkey.8aedf025e9f2.webp": {
+          "bytes": 160990,
+          "sha256": "8aedf025e9f2cf8d57f702840d301bc201982a2265261752b62da3dea981d441"
+        }
+      }
+    },
+    {
+      "id": "reliability-548a81e922af",
+      "retired_at": null,
+      "files": {
+        "assets/game.4d61aefb15eb.js": {
+          "bytes": 10063,
+          "sha256": "4d61aefb15eb8bb9bc21532ee041b9175ad7e78efcf783c6a1fc7c20c9f90fc6"
+        },
+        "assets/background.0223f3566e07.webp": {
+          "bytes": 353696,
+          "sha256": "0223f3566e0776ad7c9ed4975fece4dd941c7ba8a1780206d26fca07fe91ca5f"
+        },
+        "assets/celebrate.904574d1f11b.webp": {
+          "bytes": 166426,
+          "sha256": "904574d1f11bd9a9ead3fda438f710356cea7ecf3f0579c89048d355a1b8ad05"
+        },
+        "assets/corn.ba45e3023202.webp": {
+          "bytes": 114212,
+          "sha256": "ba45e3023202f19e921034f083b69228a1e65b731f55c140de33e230be349109"
+        },
+        "assets/life.569c90635307.webp": {
+          "bytes": 42644,
+          "sha256": "569c90635307a9c2c4a582b5be50f30c39999fd88a768b5695f760db3dc06f7f"
+        },
+        "assets/parade.2d469cedad16.webp": {
+          "bytes": 309104,
+          "sha256": "2d469cedad1625f36c802995271134225a1e5b711ca7e06fa9f93c13a36b8b5c"
+        },
+        "assets/potatoes.8524ae163c85.webp": {
+          "bytes": 135336,
+          "sha256": "8524ae163c85ab5c50fd13cd8ae0fb07a605297ee2e1dcc04d9f81914704dba5"
+        },
+        "assets/pumpkin.116298e34397.webp": {
+          "bytes": 101236,
+          "sha256": "116298e343972184cd47d6c6189db5f457a60395d6ed82660d7bbd4713c0b548"
+        },
+        "assets/pumpkin_pie.08ba71985260.webp": {
+          "bytes": 85002,
+          "sha256": "08ba7198526079750401492daa8ec9644773135126c4d75e6b5c1a49a006c217"
+        },
+        "assets/thankful.5bc5a554e5ed.webp": {
+          "bytes": 96788,
+          "sha256": "5bc5a554e5edd4f1da4790798c34402502a6e319fa9a7ba8a382738756dc1cae"
+        },
+        "assets/turkey.8aedf025e9f2.webp": {
+          "bytes": 160990,
+          "sha256": "8aedf025e9f2cf8d57f702840d301bc201982a2265261752b62da3dea981d441"
+        }
+      }
+    }
+  ]
+}

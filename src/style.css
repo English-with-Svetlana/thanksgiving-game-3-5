@@ -2,3 +2,5 @@
 #restart{position:absolute;top:430px;padding:18px 35px;border-radius:16px}#activity.victory #picture,#activity.victory #letters{display:none}#activity.victory #message{top:230px;font-size:50px}#load-error{position:absolute;top:200px;left:550px;background:#fff0cf;padding:25px;color:#633314;font-size:28px}[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #stage:not([data-fitted]){visibility:hidden}#stage[aria-busy=true] #activity,#stage[aria-busy=true] #keyboard,#stage[aria-busy=true] #lives{visibility:hidden}
+
+#retry{position:absolute;top:330px;left:550px;padding:12px 24px;border-radius:12px}#startup-recovery{position:fixed;z-index:10;left:5%;right:5%;top:30%;max-width:650px;margin:auto;padding:20px;background:#fff0cf;color:#633314;font:700 20px Arial;text-align:center}#startup-recovery button{padding:10px 24px;font-size:24px}

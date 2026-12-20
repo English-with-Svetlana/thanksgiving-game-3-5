@@ -1,77 +1,113 @@
-"""Build runtime-only docs and root-entry ZIP; never changes editable artwork/code.
-Requires cwebp and esbuild. Override ESBUILD with a local executable path if needed.
+"""Prepare candidate/ only. Reuse approved artwork; never publish or rewrite docs.
+Historical assets are recovered byte-for-byte from verified Git objects.
 """
 from pathlib import Path
-import base64,hashlib,json,os,re,shutil,subprocess,tempfile,zipfile
+import hashlib,json,re,subprocess,datetime
 ROOT=Path(__file__).resolve().parent.parent
+BASE='8a3ef9eddd9e4184affde57f4741c9f2d58270b5'
+PREVIOUS='bf61f24'
+CAP=200*1024*1024
 sha=lambda data:hashlib.sha256(data).hexdigest()
-def run(args):
- p=subprocess.run([str(x) for x in args],capture_output=True,text=True)
- if p.returncode:raise RuntimeError(p.stderr)
- return p.stderr
+def git_bytes(rev,path):return subprocess.check_output(['git','show',rev+':'+path],cwd=ROOT)
+def inventory(data):return {'bytes':len(data),'sha256':sha(data)}
+def retain(releases,assets,now):
+ """Delete only expired, unneeded assets if the obsolete cap requires it."""
+ current=set().union(*(set(r['files']) for r in releases if r['retired_at'] is None))
+ required=set().union(*(set(r['files']) for r in releases if r['retired_at'] is None or now-datetime.datetime.fromisoformat(r['retired_at'])<datetime.timedelta(days=30)))
+ obsolete=set(assets)-current
+ if sum(len(assets[n]) for n in required-current)>CAP:raise RuntimeError('Retention conflict: required obsolete dependencies exceed 200 MiB; nothing published or deleted.')
+ # Conservatively keep expired releases too, unless the cap needs space.
+ for r in sorted((r for r in releases if r['retired_at'] is not None),key=lambda r:r['retired_at']):
+  if sum(len(assets[n]) for n in obsolete)<=CAP:break
+  if now-datetime.datetime.fromisoformat(r['retired_at'])<datetime.timedelta(days=30):continue
+  for n in set(r['files'])-required:
+   assets.pop(n,None);obsolete.discard(n)
+ if sum(len(assets[n]) for n in obsolete)>CAP:raise RuntimeError('Retention conflict: obsolete assets exceed cap; manual review required.')
+ return assets
 
 def build():
- esbuild=os.environ.get('ESBUILD') or shutil.which('esbuild') or '/tmp/thanksgiving-build-tools/node_modules/.bin/esbuild'
- if not Path(esbuild).is_file():raise RuntimeError('Install esbuild as a build-time tool or set ESBUILD to its executable.')
- if not shutil.which('cwebp'):raise RuntimeError('cwebp is required.')
+ candidate=ROOT/'candidate';candidate.mkdir(exist_ok=True)
+ base=json.loads(git_bytes(BASE,'production-build.json'))
+ mapping={i['source']:i['output'] for i in base['images']}
+ # The approved images are immutable inputs, verified before reuse.
+ assets={}
+ for name,info in base['files'].items():
+  if name.startswith('assets/'):
+   data=git_bytes(BASE,'docs/'+name)
+   if inventory(data)!=info:raise RuntimeError('Baseline hash mismatch: '+name)
+   assets[name]=data
  sources=[ROOT/'index.html',*sorted((ROOT/'src').glob('*')),*sorted(ROOT.glob('*.png'))]
  originals={str(p.relative_to(ROOT)):sha(p.read_bytes()) for p in sources}
- previous=ROOT/'production-build.json'
- old=json.loads(previous.read_text()) if previous.exists() else {}
- docs=ROOT/'docs'
- if docs.exists():
-  unknown={str(p.relative_to(docs)) for p in docs.rglob('*') if p.is_file()}-set(old.get('files',{}))
-  if unknown:raise RuntimeError('Unmanaged docs files; refusing overwrite: '+str(unknown))
- with tempfile.TemporaryDirectory(prefix='thanksgiving-production-') as tmp:
-  temp=Path(tmp);out=temp/'output';assets=out/'assets';assets.mkdir(parents=True);work=temp/'src';work.mkdir()
-  mapping={};image_report=[]
-  for p in sorted(ROOT.glob('*.png')):
-   name='background' if p.name=='1920х1080.png' else p.stem
-   dest=temp/(name+'.webp')
-   args=['cwebp','-m','6','-metadata','none']
-   if p.name=='life.png':args+=['-lossless','-resize','276','276']
-   else:
-    args+=['-q','94','-sharp_yuv']
-    if name!='background':args+=['-resize','940','940']
-   diagnostic=run([*args,p,'-o',dest]);data=dest.read_bytes();filename=f'{name}.{sha(data)[:12]}.webp'
-   (assets/filename).write_bytes(data);mapping[p.name]='assets/'+filename
-   image_report.append({'source':p.name,'source_bytes':p.stat().st_size,'output':'assets/'+filename,'output_bytes':len(data),'dimensions':[2160,1215] if name=='background' else [276,276] if name=='life' else [940,940], 'encoding':'lossless after resize, alpha preserved' if name=='life' else 'WebP quality 94, sharp YUV', 'encoder_diagnostic':diagnostic})
-  for p in (ROOT/'src').glob('*.js'):
-   s=p.read_text();s=re.sub(r"(from ['\"]\./[^'\"]+\.js)\?v=[a-zA-Z0-9]+",r'\1',s)
-   if p.name in ('data.js','game.js'):
-    for original,replacement in mapping.items():s=s.replace(original,replacement)
-   if p.name=='game.js':s=s.replace('?v=${assetVersion}','')
-   (work/p.name).write_text(s)
-  js=temp/'game.js';run([esbuild,work/'game.js','--bundle','--minify','--format=esm','--target=es2020','--legal-comments=none','--outfile='+str(js)])
-  jsname='game.'+sha(js.read_bytes())[:12]+'.js';(assets/jsname).write_bytes(js.read_bytes())
-  css=(ROOT/'src/style.css').read_text();css=re.sub(r'\.\./1920х1080\.png(?:\?v=[a-zA-Z0-9]+)?',mapping['1920х1080.png'],css)
-  if '1920х1080.png' in css:raise RuntimeError('Background URL was not replaced')
-  # Tiny inline copy of the approved background avoids a plain-colour first paint.
-  fallback=temp/'background-preview.webp'
-  run(['cwebp','-q','50','-m','6','-resize','192','108',ROOT/'1920х1080.png','-o',fallback])
-  preview='data:image/webp;base64,'+base64.b64encode(fallback.read_bytes()).decode()
-  css+='body{background-image:url('+preview+');background-position:center;background-size:contain;background-repeat:no-repeat}'
-  (temp/'style.css').write_text(css);mini=temp/'style.min.css'
-  run([esbuild,temp/'style.css','--minify','--target=es2020','--outfile='+str(mini)])
-  html=(ROOT/'index.html').read_text()
-  critical='<link rel="preload" as="image" fetchpriority="high" href="'+mapping['1920х1080.png']+'"><style>'+mini.read_text().strip()+'</style>'
-  html=re.sub(r'<link rel="stylesheet" href="src/style\.css\?v=[a-zA-Z0-9]+">',critical,html)
-  html=re.sub(r'src/game\.js\?v=[a-zA-Z0-9]+','assets/'+jsname,html)
-  html=re.sub(r'>\s+<','><',html).strip();(out/'index.html').write_text(html+'\n')
-  files={str(p.relative_to(out)):{'bytes':p.stat().st_size,'sha256':sha(p.read_bytes())} for p in sorted(out.rglob('*')) if p.is_file()}
-  docs.mkdir(exist_ok=True)
-  for name,info in old.get('files',{}).items():
-   p=docs/name
-   if p.exists() and sha(p.read_bytes())!=info['sha256']:raise RuntimeError('Modified production file, refusing overwrite: '+name)
-  for p in out.rglob('*'):
-   if p.is_file():target=docs/p.relative_to(out);target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,target)
-  for name in set(old.get('files',{}))-set(files):(docs/name).unlink(missing_ok=True)
-  archive=ROOT/'thanksgiving-production.zip'
-  with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-   for name in files:z.write(docs/name,name)
-  report={'original_runtime_bytes':sum(p.stat().st_size for p in sources),'optimized_runtime_bytes':sum(f['bytes'] for f in files.values()),'zip_bytes':archive.stat().st_size,'source_hashes':originals,'images':image_report,'files':files,'tools':{'cwebp':run_version('cwebp'),'esbuild':run_version(esbuild)}}
-  previous.write_text(json.dumps(report,indent=2)+'\n')
-  for name,digest in originals.items():assert sha((ROOT/name).read_bytes())==digest,'Source changed: '+name
-  print(json.dumps({k:v for k,v in report.items() if k in ('original_runtime_bytes','optimized_runtime_bytes','zip_bytes','tools')},indent=2))
-def run_version(tool):return subprocess.check_output([str(tool),'--version' if str(tool).endswith('esbuild') else '-version'],text=True).strip()
+ parts=[]
+ for name in ['data','engine','audio','loading','game']:
+  s=(ROOT/'src'/ (name+'.js')).read_text()
+  s=re.sub(r'^import .*?;\n','',s,flags=re.M).replace('export ','')
+  if name in ('data','game'):
+   for original,replacement in mapping.items():s=s.replace(original,replacement)
+  if name=='game':s=s.replace('?v=${assetVersion}','')
+  parts.append(s)
+ js=('\n'.join(parts)).encode();jsname='assets/game.'+sha(js)[:12]+'.js';assets[jsname]=js
+ css=(ROOT/'src/style.css').read_text()
+ css=re.sub(r'\.\./1920х1080\.png(?:\?v=[a-zA-Z0-9]+)?',mapping['1920х1080.png'],css)
+ baseline_html=git_bytes(BASE,'docs/index.html').decode()
+ fallback=re.search(r'body\{background-image:url\(data:image/webp;base64,[^}]+}',baseline_html).group()
+ css+=fallback
+ bootstrap=(ROOT/'src/bootstrap.js').read_text()
+ release='reliability-'+sha(js+css.encode()+bootstrap.encode())[:12]
+ html=(ROOT/'index.html').read_text().replace('content="development"','content="'+release+'"')
+ critical='<link rel="preload" as="image" fetchpriority="high" href="'+mapping['1920х1080.png']+'"><style>'+css+'</style>'
+ html=re.sub(r'<link rel="stylesheet" href="src/style\.css\?v=[a-zA-Z0-9]+">',lambda _:critical,html)
+ html=html.replace('<script src="src/bootstrap.js"></script>','<script>'+bootstrap+'</script>')
+ html=re.sub(r'src/game\.js\?v=[a-zA-Z0-9]+',jsname,html)
+ now=datetime.datetime.now(datetime.timezone.utc)
+ # Only published inventories are supported releases; discarded preview builds are not.
+ prior_file=ROOT/'production-retention.json'
+ prior=json.loads(prior_file.read_text()) if prior_file.exists() else {'releases':[]}
+ releases=prior['releases'];restored=[]
+ for rev in [PREVIOUS,BASE]:
+  commit=subprocess.check_output(['git','rev-parse',rev],cwd=ROOT,text=True).strip()
+  names=subprocess.check_output(['git','ls-tree','-r','--name-only',rev,'docs/assets'],cwd=ROOT,text=True).splitlines()
+  files={}
+  for path in names:
+   name=path.removeprefix('docs/');data=git_bytes(rev,path);files[name]=inventory(data)
+   if name not in assets:restored.append({'path':name,'commit':commit,**inventory(data)})
+   if name in assets and assets[name]!=data:raise RuntimeError('Historical URL collision: '+name)
+   assets[name]=data
+  if not any(r['id']==commit for r in releases):releases.append({'id':commit,'retired_at':now.isoformat(),'files':files})
+ # Preserve dependencies from earlier candidates/builds as well.
+ for r in releases:
+  if r['id']!=release and r['retired_at'] is None:r['retired_at']=now.isoformat()
+  for name,info in r['files'].items():
+   p=candidate/'site'/name
+   if not p.exists():p=ROOT/'docs'/name
+   if name not in assets and p.exists():
+    data=p.read_bytes()
+    if inventory(data)!=info:raise RuntimeError('Retained asset modified: '+name)
+    assets[name]=data
+ current_names=[jsname,*mapping.values()]
+ if not any(r['id']==release for r in releases):releases.append({'id':release,'retired_at':None,'files':{n:inventory(assets[n]) for n in current_names}})
+ else:
+  for r in releases:
+   if r['id']==release:r['retired_at']=None
+ assets=retain(releases,assets,now)
+ for r in releases:
+  if r['retired_at'] is None or now-datetime.datetime.fromisoformat(r['retired_at'])<datetime.timedelta(days=30):
+   for n,info in r['files'].items():
+    if n not in assets or inventory(assets[n])!=info:raise RuntimeError('Required retained dependency missing: '+n)
+ site=candidate/'site';site.mkdir(exist_ok=True)
+ output={**assets,'index.html':html.encode(),'release.json':(json.dumps({'release':release})+'\n').encode()}
+ # Refuse unknown files before changing the isolated output.
+ old_report=candidate/'build.json';old=json.loads(old_report.read_text()) if old_report.exists() else {}
+ unknown={str(p.relative_to(site)) for p in site.rglob('*') if p.is_file()}-set(old.get('files',{}))
+ if unknown:raise RuntimeError('Unmanaged candidate files: '+str(unknown))
+ for n,data in output.items():
+  p=site/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+ for n in set(old.get('files',{}))-set(output):(site/n).unlink()
+ # Drop inventories only when their complete asset set was eligible for expiration.
+ releases=[r for r in releases if all(n in assets for n in r['files'])]
+ (candidate/'retention.json').write_text(json.dumps({'retention_days':30,'obsolete_cap_bytes':CAP,'releases':releases},indent=2)+'\n')
+ report={'release':release,'baseline':BASE,'files':{n:inventory(d) for n,d in output.items()},'source_hashes':originals,'images':base['images'],'restored':restored,'current_files':['index.html','release.json',*current_names],'runtime_bytes':sum(len(output[n]) for n in ['index.html','release.json',*current_names])}
+ (candidate/'build.json').write_text(json.dumps(report,indent=2)+'\n')
+ (candidate/'iframe.html').write_text('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#21120d}iframe{position:absolute;width:100%;height:100%;border:0}</style><iframe src="site/" title="Thanksgiving candidate"></iframe>')
+ print(json.dumps({'release':release,'location':str(site),'restored':restored,'runtime_bytes':report['runtime_bytes']},indent=2))
 if __name__=='__main__':build()

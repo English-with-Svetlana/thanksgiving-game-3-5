@@ -1,10 +1,11 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 class Element {
  constructor(){this.complete=true;this.naturalWidth=1;this.children=[];this.style={};this.attributes={};this.className='';this.hidden=false;this.textContent='';this.disabled=false;this.classList={add:()=>{},remove:()=>{},toggle:()=>{}};}
+ set textContent(value){this._text=value;this.children=[];}get textContent(){return this._text||'';}
  append(x){this.children.push(x);} replaceChildren(){this.children=[];}setAttribute(k,v){this.attributes[k]=v;}focus(){}decode(){return Promise.resolve();}
 }
 test('UI: immediate all-occurrence validation, 2000 ms reveal, one transition, mixed results, restart and responsive sizing',async()=>{
- const settle=async()=>{for(let i=0;i<10;i++)await Promise.resolve();};
+ const settle=async()=>{for(let i=0;i<40;i++)await Promise.resolve();};
  const ids=new Map(),events=new Map(),timers=new Map();let time=0,nextId=0;const scheduled=[];
  globalThis.document={getElementById:id=>{if(!ids.has(id))ids.set(id,new Element());return ids.get(id);},createElement:()=>new Element()};
  globalThis.innerWidth=960;globalThis.innerHeight=540;globalThis.addEventListener=(k,fn)=>events.set(k,fn);globalThis.Image=Element;globalThis.window={};
